@@ -5,6 +5,16 @@
 set -uo pipefail
 . "$(dirname "$0")/env.sh"
 cd "$ED_ROOT"
+# Devnet (Agave 4.5, Dec 2026) only accepts SBPF v3 programs for deploys and upgrades, and the
+# Solana 3.x CLI can't read v3 files. Build v3 with platform-tools v1.54 and deploy with an Agave 4.x
+# CLI (unpacked to ~/tools/agave-4.5.0, or set SOLANA_BIN).
+SOLANA_BIN="${SOLANA_BIN:-$HOME/tools/agave-4.5.0/solana-release/bin/solana}"
+[ -x "$SOLANA_BIN" ] || SOLANA_BIN="$(command -v solana)"
+solana() { "$SOLANA_BIN" "$@"; }
+if ! readelf -h target/deploy/extraction_dungeon.so 2>/dev/null | grep -q "Flags: *0x3"; then
+  echo "building SBPF v3"
+  cargo build-sbf --tools-version v1.54 --arch v3 --manifest-path programs/extraction_dungeon/Cargo.toml 2>&1 | tail -1
+fi
 URL="${DEVNET_RPC:-https://rpc.magicblock.app/devnet}"
 PID="$(solana-keygen pubkey target/deploy/extraction_dungeon-keypair.json)"
 SO=target/deploy/extraction_dungeon.so
