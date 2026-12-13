@@ -12,7 +12,7 @@ use {
         state::{
             Bag, ChestState, Run, RunStatus, ATTACK_COOLDOWN_SLOTS, EXTRACT_CHANNEL_SLOTS, SESSION_TOPUP, START_HP, TIER_COMMON,
             TIER_LEGENDARY, TIER_MIMIC, TIER_RARE, MONSTER_ATTACK_SLOTS, MONSTER_BOUNTY, MONSTER_HP, MONSTER_LEASH,
-            MONSTER_TICK_SLOTS, MONSTER_CHASE, dist, TREASURY,
+            MONSTER_TICK_SLOTS, MONSTER_CHASE, dist, TREASURY, KEEP_UNCLAIMED_POT,
         },
         BAG_SEED, LOBBY_TIMEOUT_SECS, RUN_SEED, VAULT_SEED,
     },
@@ -667,7 +667,7 @@ fn bags_cannot_be_swapped_between_seats() {
 }
 
 #[test]
-fn timer_runs_out_with_nobody_out_and_every_stake_is_refunded() {
+fn timer_runs_out_with_nobody_out_and_the_pot_follows_the_treasury_switch() {
     let mut w = World::new(2);
     w.start();
     let s0 = w.sessions[0].insecure_clone();
@@ -680,8 +680,14 @@ fn timer_runs_out_with_nobody_out_and_every_stake_is_refunded() {
     let before: Vec<u64> = w.wallets.iter().map(|k| balance(&w.svm, Base, pk(k))).collect();
     w.settle().unwrap();
     let gained: Vec<u64> = w.wallets.iter().zip(&before).map(|(k, b)| balance(&w.svm, Base, pk(k)) - b).collect();
-    assert_eq!(gained, vec![ENTRY, ENTRY], "nobody got out: stakes go back");
-    assert_eq!(balance(&w.svm, Base, TREASURY), treasury_before, "nothing goes to the treasury while refunds are on");
+    let to_treasury = balance(&w.svm, Base, TREASURY) - treasury_before;
+    if KEEP_UNCLAIMED_POT {
+        assert_eq!(gained, vec![0, 0], "nobody got out: no player is paid");
+        assert_eq!(to_treasury, 2 * ENTRY, "the unclaimed pot goes to the treasury");
+    } else {
+        assert_eq!(gained, vec![ENTRY, ENTRY], "nobody got out: stakes go back");
+        assert_eq!(to_treasury, 0, "nothing goes to the treasury while refunds are on");
+    }
     assert!(balance(&w.svm, Base, pk(&w.authority)) <= host_before, "the host takes no cut");
 }
 

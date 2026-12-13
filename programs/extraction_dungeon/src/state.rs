@@ -8,7 +8,7 @@ use crate::{
 pub const MAX_PLAYERS: usize = 4;
 /// What happens to the pot when nobody escapes: false = every stake is refunded (current rule);
 /// true = the dungeon keeps it and `settle_run` sends it to TREASURY.
-pub const KEEP_UNCLAIMED_POT: bool = false;
+pub const KEEP_UNCLAIMED_POT: bool = true;
 /// The house treasury, used when KEEP_UNCLAIMED_POT is on.
 pub const TREASURY: Pubkey = pubkey!("3fTVWVBgm8yYh8XXd7qTBCBuLNP4nMKsCAgesHHCBnA5");
 pub const START_HP: u8 = 3;

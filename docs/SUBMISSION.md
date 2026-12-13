@@ -40,7 +40,7 @@ interrupts. Get out before the timer ends, or lose everything.
 
 When the run ends, the run and every bag are committed back to Solana, the bags are revealed, and the vault pays extracted
 players in proportion to their loot. The rules protect the stake: nobody (the host included) can end a run early, the
-host never takes a cut, if nobody escapes every stake is refunded, and a lobby that never starts can be cancelled with full
+host never takes a cut, if nobody escapes the pot goes to the game's treasury, and a lobby that never starts can be cancelled with full
 refunds.
 
 It's Entertainment Finance in a small package: real stakes, real risk (stay greedy and someone takes your bag), hidden

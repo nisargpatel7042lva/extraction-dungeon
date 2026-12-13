@@ -121,8 +121,8 @@ The program enforces these, not a server:
 
 - 🛑 **No early endings.** Nobody, not even the host, can end a run before the timer runs out or every player is out or dead.
 - 🚫 **No host cut.** The whole pot goes to players.
-- ↩️ **Nobody escapes = refund.** Every stake goes back; `/stats` counts how many runs ended that way.
-  (A `KEEP_UNCLAIMED_POT` switch in the program can send those pots to a treasury instead.)
+- 💀 **Nobody escapes = the dungeon keeps the pot.** It goes to the game's treasury; `/stats` shows the
+  running total as "SOL lost to the dungeon". (The `KEEP_UNCLAIMED_POT` switch turns refunds back on.)
 - ✖ **Abandoned lobby = refund.** The host can cancel a lobby that never started; if the host walks away, anyone can cancel
   it after 10 minutes. Every stake is refunded.
 - 🔎 **Verifiable.** The results screen links the payout (or lobby refund) transaction on Solana Explorer.
@@ -179,7 +179,7 @@ flowchart LR
   B1 -- "ws updates (my bag only)" --> UI
   R1 -- "end_run: commit + undelegate run + bags" --> R0
   W -- "settle_run (reads bags)" --> V
-  V -- "payouts by loot, or refunds" --> W
+  V -- "payouts by loot, or the pot to the treasury" --> W
 
   classDef w fill:#ffd23d,color:#1a1408
   classDef s fill:#9b7bff,color:#fff
@@ -193,7 +193,7 @@ flowchart LR
 2. **Start.** `start_run` + `delegate_run` hand the run to the rollup; each seat creates its bag's private permission.
 3. **Play (rollup).** Moves, attacks, VRF chests and extractions, all signed by session keys.
 4. **End.** `end_run` commits and undelegates the run and every bag in one intent (anyone can call it, once allowed).
-5. **Settle (Solana).** `settle_run` pays escaped players by loot, or refunds everyone if nobody escaped.
+5. **Settle (Solana).** `settle_run` pays escaped players by loot; if nobody escaped, the pot goes to the treasury.
    `cancel_run` refunds a lobby that never started.
 
 ### Real-time feel
@@ -247,7 +247,7 @@ processed by `app/scripts/sprites.ts`.
 
 | Suite | Count | Covers |
 |---|---|---|
-| Unit (`cargo test -p extraction_dungeon --lib`) | **10** | Mimic odds, payout split, equal split for empty bags, refunds when nobody escapes (and the treasury switch), rounding dust to the best bag, tier tables, Vault tiers, every map fully connected |
+| Unit (`cargo test -p extraction_dungeon --lib`) | **10** | Mimic odds, payout split, equal split for empty bags, the pot to the treasury when nobody escapes (and the refund switch), rounding dust to the best bag, tier tables, Vault tiers, every map fully connected |
 | End-to-end in MagicSVM (`tests-magicsvm`) | **29** | **Guardians lock on and hunt you Pac-Man style until you escape their radius** · **the rollup's crank drives the guardians with no client ticking** · only one player owns the crank · ticks after the timer are no-ops · Mimics bite, can kill and drop your bag; the Vault is never a mimic · **Vault Guardians** spawn beside the Vault and block it, chase and bite on a rate-limited tick, can kill (bag drops), and pay a private bounty when slain · Stakes, seats and bags delegated at join · **opponents can't read each other's bags** · movement, walls, chests, session keys · chest tiers land only in the private bag · attack cooldown · death → sack → looted → extract → settle · bags can't be swapped · timer → refunds · split by loot · **host can't end a run early to grab the pot** · host and timeout lobby cancels · live runs can't be cancelled · loot + extract on every map · locked exits, channeling, interrupts |
 | Live devnet smoke test (`app/scripts/smoke.ts`) | **15** | On the real TEE rollup: owner-only bag reads, VRF chests, a Vault Guardian slain in three hits, **the rollup's crank ticking the guardians on its own**, Vault tiers, locked exits, cooldown, hidden sack contents, channeling, and the exact payout |
 
